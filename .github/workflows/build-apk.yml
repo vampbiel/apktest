@@ -1,1 +1,42 @@
 
+name: Gerar APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Garantir o SDK do Android 34
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" || echo "Seguindo: o Gradle tenta baixar sozinho."
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Compilar o app
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Nomear o arquivo
+        run: cp app/build/outputs/apk/debug/app-debug.apk Gabriel-Maria.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gabriel-Maria-APK
+          path: Gabriel-Maria.apk
+          if-no-files-found: error
